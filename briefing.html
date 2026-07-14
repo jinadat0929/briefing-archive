@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>브리핑 상세</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <a class="back-link" href="index.html">← 목록으로</a>
+    <div id="detail">
+      <div class="state">불러오는 중…</div>
+    </div>
+  </main>
+
+  <script>
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+    function safeUrl(u) {
+      try {
+        const url = new URL(u, location.href);
+        return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : '#';
+      } catch { return '#'; }
+    }
+
+    function itemHtml(it) {
+      const note = it.note ? `<p class="note">${escapeHtml(it.note)}</p>` : '';
+      return `
+        <div class="item">
+          <a href="${escapeHtml(safeUrl(it.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.headline)}</a>
+          ${note}
+        </div>`;
+    }
+
+    function sectionHtml(sec) {
+      const items = (sec.items || []).map(itemHtml).join('');
+      return `<section class="section"><h2>${escapeHtml(sec.heading)}</h2>${items}</section>`;
+    }
+
+    function render(b) {
+      const badges = (b.keywords || []).map(k => `<span class="badge">${escapeHtml(k)}</span>`).join('');
+      const sections = (b.sections || []).map(sectionHtml).join('');
+      const sources = (b.sources || []).length
+        ? `<div class="sources"><h3>출처</h3><ul>${b.sources.map(u =>
+            `<li><a href="${escapeHtml(safeUrl(u))}" target="_blank" rel="noopener noreferrer">${escapeHtml(u)}</a></li>`
+          ).join('')}</ul></div>`
+        : '';
+      document.title = `${b.title} — 브리핑`;
+      return `
+        <div class="detail-head">
+          <div class="detail-meta"><span>${escapeHtml(b.date)}</span>${badges ? `<span class="badges">${badges}</span>` : ''}</div>
+          <h1>${escapeHtml(b.title)}</h1>
+        </div>
+        <div class="detail-summary">${escapeHtml(b.summary)}</div>
+        ${sections}
+        ${sources}`;
+    }
+
+    async function load() {
+      const el = document.getElementById('detail');
+      const id = new URLSearchParams(location.search).get('id');
+      if (!id || !/^[\w-]+$/.test(id)) {
+        el.innerHTML = '<div class="state">잘못된 브리핑 주소입니다.</div>';
+        return;
+      }
+      try {
+        const res = await fetch(`briefings/${encodeURIComponent(id)}.json`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(res.status);
+        const b = await res.json();
+        el.innerHTML = render(b);
+      } catch (e) {
+        el.innerHTML = '<div class="state">브리핑을 불러오지 못했습니다.</div>';
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

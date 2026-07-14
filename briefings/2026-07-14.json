@@ -1,0 +1,41 @@
+{
+  "id": "2026-07-14",
+  "date": "2026-07-14",
+  "title": "토스·카카오페이 수수료 개편 움직임",
+  "competitors": ["토스", "카카오페이"],
+  "keywords": ["수수료", "신규서비스", "투자"],
+  "summary": "토스가 가맹점 수수료 인하를 검토 중이며, 카카오페이는 해외결제 신규 서비스를 예고했다. 양사 모두 하반기 경쟁 격화 신호.",
+  "sections": [
+    {
+      "heading": "토스",
+      "items": [
+        {
+          "headline": "가맹점 수수료 인하 검토 착수",
+          "url": "https://example.com/news/toss-fee",
+          "note": "영세 가맹점 대상 우선 적용 가능성. 공식 발표 전 단계."
+        },
+        {
+          "headline": "시리즈 G 후속 투자 유치 논의",
+          "url": "https://example.com/news/toss-invest",
+          "note": "기업가치 유지 여부가 관전 포인트."
+        }
+      ]
+    },
+    {
+      "heading": "카카오페이",
+      "items": [
+        {
+          "headline": "해외결제 신규 서비스 8월 출시 예고",
+          "url": "https://example.com/news/kakaopay-global",
+          "note": "동남아 6개국 우선. 환전 수수료 무료 프로모션 포함."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "https://example.com/news/toss-fee",
+    "https://example.com/news/toss-invest",
+    "https://example.com/news/kakaopay-global"
+  ],
+  "generatedAt": "2026-07-14T08:15:00+09:00"
+}

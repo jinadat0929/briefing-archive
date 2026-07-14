@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>경쟁사 동향 브리핑 아카이브</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="site-head">
+      <h1>경쟁사 동향 브리핑</h1>
+      <p>매일 아침 챙겨보는 경쟁사 동향 아카이브</p>
+    </header>
+    <div id="list" class="card-list">
+      <div class="state">불러오는 중…</div>
+    </div>
+  </main>
+
+  <script>
+    const listEl = document.getElementById('list');
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+
+    function badge(text) {
+      return `<span class="badge">${escapeHtml(text)}</span>`;
+    }
+
+    function cardHtml(b) {
+      const badges = (b.competitors || []).map(badge).join('');
+      return `
+        <a class="card" href="briefing.html?id=${encodeURIComponent(b.id)}">
+          <div class="card-date">${escapeHtml(b.date)}</div>
+          <h2 class="card-title">${escapeHtml(b.title)}</h2>
+          <p class="card-summary">${escapeHtml(b.summary)}</p>
+          <div class="badges">${badges}</div>
+        </a>`;
+    }
+
+    async function load() {
+      try {
+        const res = await fetch('index.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error(res.status);
+        const data = await res.json();
+        const items = (data.briefings || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+        if (!items.length) {
+          listEl.innerHTML = '<div class="state">아직 배포된 브리핑이 없습니다.</div>';
+          return;
+        }
+        listEl.innerHTML = items.map(cardHtml).join('');
+      } catch (e) {
+        listEl.innerHTML = '<div class="state">목록을 불러오지 못했습니다. (index.json 확인)</div>';
+      }
+    }
+    load();
+  </script>
+</body>
+</html>
