@@ -12,11 +12,15 @@
         {
           "headline": "가맹점 수수료 인하 검토 착수",
           "url": "https://example.com/news/toss-fee",
+          "date": "2026-07-14",
+          "category": "가격·요금",
           "note": "영세 가맹점 대상 우선 적용 가능성. 공식 발표 전 단계."
         },
         {
           "headline": "시리즈 G 후속 투자 유치 논의",
           "url": "https://example.com/news/toss-invest",
+          "date": "2026-07-13",
+          "category": "투자·재무",
           "note": "기업가치 유지 여부가 관전 포인트."
         }
       ]
@@ -27,6 +31,8 @@
         {
           "headline": "해외결제 신규 서비스 8월 출시 예고",
           "url": "https://example.com/news/kakaopay-global",
+          "date": "2026-07-14",
+          "category": "신상품·서비스",
           "note": "동남아 6개국 우선. 환전 수수료 무료 프로모션 포함."
         }
       ]

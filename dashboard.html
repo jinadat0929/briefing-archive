@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>브리핑 대시보드</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <script src="assets/categories.js"></script>
+  <style>
+    .viz-root {
+      color-scheme: light;
+      --v-page:        #f4f5f2;
+      --v-surface:     #fcfcfb;
+      --v-ink:         #0b0b0b;
+      --v-ink-2:       #52514e;
+      --v-muted:       #898781;
+      --v-grid:        #e1e0d9;
+      --v-baseline:    #c3c2b7;
+      --v-blue:        #2a78d6;
+      --v-hero:        #184f95;  /* sequential ramp step 600 — 고정 히어로 색, 라이트/다크 공통 */
+      --v-shadow:      0 1px 2px rgba(11,11,11,.04), 0 10px 24px rgba(11,11,11,.05);
+    }
+    @media (prefers-color-scheme: dark) {
+      .viz-root {
+        color-scheme: dark;
+        --v-page:     #111110;
+        --v-surface:  #1a1a19;
+        --v-ink:      #ffffff;
+        --v-ink-2:    #c3c2b7;
+        --v-muted:    #898781;
+        --v-grid:     #2c2c2a;
+        --v-baseline: #383835;
+        --v-blue:     #3987e5;
+        --v-shadow:   0 1px 2px rgba(0,0,0,.3), 0 10px 24px rgba(0,0,0,.35);
+      }
+    }
+    body.viz-root { background: var(--v-page); }
+
+    .dash-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
+    .dash-head h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.02em; }
+    .dash-head p { margin: 0; color: var(--v-ink-2); font-size: 13.5px; }
+    .pill-nav { display: flex; gap: 10px; }
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+      padding: 9px 16px; border-radius: 999px; text-decoration: none; white-space: nowrap;
+      border: 1px solid var(--border);
+    }
+    .pill-btn.solid { background: var(--v-hero); color: #fff; border-color: var(--v-hero); }
+    .pill-btn.ghost { background: var(--surface); color: var(--text); }
+
+    /* ── KPI ────────────────────────────────────────────── */
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+    .kpi-tile {
+      background: var(--v-surface); border-radius: 20px; padding: 20px 20px 18px;
+      box-shadow: var(--v-shadow); position: relative;
+    }
+    .kpi-tile.hero { background: var(--v-hero); color: #fff; }
+    .kpi-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; }
+    .kpi-label { font-size: 13px; font-weight: 600; color: var(--v-ink-2); }
+    .kpi-tile.hero .kpi-label { color: rgba(255,255,255,.82); }
+    .kpi-arrow {
+      width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      background: var(--v-grid); color: var(--v-ink-2); font-size: 14px; flex-shrink: 0;
+    }
+    .kpi-tile.hero .kpi-arrow { background: rgba(255,255,255,.16); color: #fff; }
+    .kpi-value { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+    .kpi-sub { font-size: 12.5px; color: var(--v-muted); margin-top: 8px; }
+    .kpi-tile.hero .kpi-sub { color: rgba(255,255,255,.78); }
+    .kpi-sub.delta-up::before { content: "▲ "; }
+    .kpi-sub.delta-down::before { content: "▼ "; }
+
+    /* ── Cards / grid ───────────────────────────────────── */
+    .grid-2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 16px; align-items: stretch; }
+    .chart-card {
+      background: var(--v-surface); border-radius: 20px; box-shadow: var(--v-shadow);
+      padding: 22px 24px; margin-bottom: 16px;
+    }
+    .grid-2 .chart-card { margin-bottom: 0; }
+    .chart-title { font-size: 15px; font-weight: 700; margin: 0 0 3px; }
+    .chart-desc { font-size: 12.5px; color: var(--v-muted); margin: 0 0 18px; }
+
+    /* ── Pill bar chart (경쟁사별 언급 건수) ───────────────── */
+    .pillbar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .pillbar-row:first-child { margin-top: 24px; }
+    .pillbar-row:last-child { margin-bottom: 0; }
+    .pillbar-label { width: 100px; flex-shrink: 0; font-size: 13px; color: var(--v-ink-2); text-align: right; }
+    .pillbar-track { flex: 1; height: 20px; background: var(--v-grid); border-radius: 999px; position: relative; }
+    .pillbar-fill {
+      height: 100%; border-radius: 999px; background: var(--v-hero); position: relative;
+      display: flex; align-items: center; transition: filter .1s;
+    }
+    .pillbar-fill:hover { filter: brightness(1.1); }
+    .pillbar-fill.peak { background: linear-gradient(90deg, var(--v-hero), var(--v-blue)); }
+    .pillbar-badge {
+      position: absolute; top: -30px; right: 0; transform: translateX(30%);
+      background: var(--v-ink); color: var(--v-surface); font-size: 11px; font-weight: 700;
+      padding: 4px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .pillbar-value { width: 36px; flex-shrink: 0; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text); text-align: left; }
+
+    /* ── Donut (이슈 카테고리 분포) ─────────────────────────── */
+    .donut-wrap { display: flex; flex-direction: column; align-items: center; }
+    .donut-ring-wrap { position: relative; width: 168px; height: 168px; }
+    svg.donut { width: 168px; height: 168px; display: block; }
+    .donut-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; pointer-events: none;
+    }
+    .donut-pct { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .donut-pct-label { font-size: 11.5px; color: var(--v-muted); margin-top: 2px; max-width: 100px; }
+    .donut-legend { width: 100%; display: flex; flex-direction: column; gap: 9px; margin-top: 6px; }
+    .donut-legend-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+    .donut-legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .donut-legend-label { flex: 1; color: var(--v-ink-2); }
+    .donut-legend-value { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
+
+    /* ── Area/line (날짜별 추이) ────────────────────────────── */
+    svg.linechart { width: 100%; height: 170px; display: block; overflow: visible; }
+    .linechart-dates { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11.5px; color: var(--v-muted); }
+
+    /* ── Stacked bar (경쟁사 × 카테고리) ────────────────────── */
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--v-ink-2); }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .stack-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .stack-row:last-child { margin-bottom: 0; }
+    .stack-label { width: 90px; flex-shrink: 0; font-size: 13px; color: var(--v-ink-2); text-align: right; }
+    .stack-track { flex: 1; height: 22px; border-radius: 999px; overflow: hidden; display: flex; background: var(--v-grid); }
+    .stack-seg { height: 100%; position: relative; }
+    .stack-seg + .stack-seg { margin-left: 2px; }
+
+    .tooltip {
+      position: fixed; pointer-events: none; background: var(--v-ink); color: var(--v-surface);
+      font-size: 12px; padding: 6px 10px; border-radius: 8px; opacity: 0; transition: opacity .1s;
+      z-index: 50; white-space: nowrap;
+    }
+    .tooltip.show { opacity: 1; }
+    .empty-state { color: var(--v-muted); text-align: center; padding: 60px 0; }
+
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .pillbar-label, .stack-label { width: 72px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body class="viz-root">
+  <main class="wrap">
+    <div class="dash-head">
+      <div>
+        <h1>브리핑 대시보드</h1>
+        <p>쌓인 브리핑을 정량(빈도·추이) · 정성(이슈 카테고리)으로 분석합니다.</p>
+      </div>
+      <div class="pill-nav">
+        <a class="pill-btn ghost" href="index.html">← 카드 목록</a>
+        <a class="pill-btn solid" href="dashboard.html">↻ 새로고침</a>
+      </div>
+    </div>
+
+    <div id="content">
+      <div class="state">불러오는 중…</div>
+    </div>
+  </main>
+
+  <div id="tooltip" class="tooltip"></div>
+
+  <script>
+    const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+
+    // ── 데이터 로드 & 집계 ─────────────────────────────────
+    async function loadAllBriefings() {
+      const idxRes = await fetch('index.json', { cache: 'no-store' });
+      if (!idxRes.ok) throw new Error('index.json 로드 실패');
+      const idx = await idxRes.json();
+      const ids = (idx.briefings || []).map(b => b.id);
+      const briefings = await Promise.all(ids.map(async id => {
+        try {
+          const r = await fetch(`briefings/${encodeURIComponent(id)}.json`, { cache: 'no-store' });
+          return r.ok ? await r.json() : null;
+        } catch { return null; }
+      }));
+      return briefings.filter(Boolean);
+    }
+
+    function aggregate(briefings) {
+      const competitorCounts = {};
+      const categoryCounts = {};
+      const dateCounts = {};
+      const crossTab = {}; // { competitor: { category: count } }
+      let totalItems = 0;
+
+      for (const b of briefings) {
+        const date = b.date || b.id;
+        dateCounts[date] = (dateCounts[date] || 0) + (b.sections || []).reduce((n, s) => n + (s.items || []).length, 0);
+
+        for (const sec of b.sections || []) {
+          const comp = sec.heading || '기타';
+          for (const it of sec.items || []) {
+            totalItems++;
+            competitorCounts[comp] = (competitorCounts[comp] || 0) + 1;
+            const cat = it.category || '미분류';
+            categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+            crossTab[comp] = crossTab[comp] || {};
+            crossTab[comp][cat] = (crossTab[comp][cat] || 0) + 1;
+          }
+        }
+      }
+      return { competitorCounts, categoryCounts, dateCounts, crossTab, totalItems, briefingCount: briefings.length };
+    }
+
+    function sortedEntries(obj) {
+      return Object.entries(obj).sort((a, b) => b[1] - a[1]);
+    }
+
+    // ── 캡슐형 막대 (경쟁사별 언급 건수) ───────────────────
+    function pillBarChart(entries, maxBars = 8) {
+      const top = entries.slice(0, maxBars);
+      const max = Math.max(1, ...top.map(e => e[1]));
+      return top.map(([label, value], i) => {
+        const pct = (value / max * 100).toFixed(1);
+        const badge = i === 0 ? `<span class="pillbar-badge">${value}건</span>` : '';
+        return `
+        <div class="pillbar-row">
+          <div class="pillbar-label" title="${escapeHtml(label)}">${escapeHtml(label)}</div>
+          <div class="pillbar-track">
+            <div class="pillbar-fill${i === 0 ? ' peak' : ''}" style="width:${pct}%"
+                 title="${escapeHtml(label)}: ${value}건">${badge}</div>
+          </div>
+          <div class="pillbar-value">${value}건</div>
+        </div>`;
+      }).join('');
+    }
+
+    // ── 도넛 (이슈 카테고리 분포) ──────────────────────────
+    function donutChart(entries, colorFn) {
+      const total = entries.reduce((a, [, v]) => a + v, 0) || 1;
+      const R = 70, C = 2 * Math.PI * R, GAP = 3;
+      let offset = 0;
+      const arcs = entries.map(([label, value]) => {
+        const frac = value / total;
+        const len = Math.max(0, frac * C - GAP);
+        const arc = `
+          <circle cx="84" cy="84" r="${R}" fill="none" stroke="${colorFn(label)}" stroke-width="20"
+            stroke-dasharray="${len.toFixed(1)} ${(C - len).toFixed(1)}"
+            stroke-dashoffset="${(-offset).toFixed(1)}" transform="rotate(-90 84 84)"
+            data-label="${escapeHtml(label)}" data-value="${value}" class="donut-arc" style="cursor:pointer" />`;
+        offset += frac * C;
+        return arc;
+      }).join('');
+
+      const top = entries[0];
+      const topPct = top ? Math.round(top[1] / total * 100) : 0;
+
+      const legend = entries.map(([label, value]) => `
+        <div class="donut-legend-row">
+          <span class="donut-legend-dot" style="background:${colorFn(label)}"></span>
+          <span class="donut-legend-label">${escapeHtml(label)}</span>
+          <span class="donut-legend-value">${Math.round(value / total * 100)}%</span>
+        </div>`).join('');
+
+      return `
+        <div class="donut-wrap">
+          <div class="donut-ring-wrap">
+            <svg class="donut" viewBox="0 0 168 168">${arcs}</svg>
+            <div class="donut-center">
+              <div class="donut-pct">${topPct}%</div>
+              <div class="donut-pct-label">${top ? escapeHtml(top[0]) : ''}</div>
+            </div>
+          </div>
+          <div class="donut-legend">${legend}</div>
+        </div>`;
+    }
+
+    // ── 누적 막대 (경쟁사 × 카테고리) ──────────────────────
+    function stackedBarChart(crossTab, categoryOrder, colorFn) {
+      const comps = Object.keys(crossTab).sort((a, b) =>
+        Object.values(crossTab[b]).reduce((x, y) => x + y, 0) - Object.values(crossTab[a]).reduce((x, y) => x + y, 0));
+      return comps.map(comp => {
+        const row = crossTab[comp];
+        const total = Object.values(row).reduce((a, b) => a + b, 0) || 1;
+        const segs = categoryOrder
+          .filter(cat => row[cat])
+          .map(cat => `<div class="stack-seg" style="width:${(row[cat] / total * 100).toFixed(1)}%; background:${colorFn(cat)};"
+                            title="${escapeHtml(comp)} · ${escapeHtml(cat)}: ${row[cat]}건"></div>`)
+          .join('');
+        return `
+          <div class="stack-row">
+            <div class="stack-label" title="${escapeHtml(comp)}">${escapeHtml(comp)}</div>
+            <div class="stack-track">${segs}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function legendHtml(labels, colorFn) {
+      return `<div class="legend">${labels.map(l => `
+        <span class="legend-item"><span class="legend-dot" style="background:${colorFn(l)}"></span>${escapeHtml(l)}</span>
+      `).join('')}</div>`;
+    }
+
+    // ── 영역 라인 (날짜별 추이) ────────────────────────────
+    function lineChart(dateCounts) {
+      const dates = Object.keys(dateCounts).sort();
+      if (!dates.length) return { svg: '<p class="empty-state">데이터 없음</p>', dates: [] };
+      const values = dates.map(d => dateCounts[d]);
+      const w = 640, h = 160, pad = 24;
+      const max = Math.max(1, ...values);
+      const stepX = dates.length > 1 ? (w - pad * 2) / (dates.length - 1) : 0;
+      const points = values.map((v, i) => {
+        const x = pad + i * stepX;
+        const y = h - pad - (v / max) * (h - pad * 2);
+        return [x, y];
+      });
+      const path = points.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+      const areaPath = `${path} L${points[points.length - 1][0].toFixed(1)},${h - pad} L${points[0][0].toFixed(1)},${h - pad} Z`;
+      const dots = points.map((p, i) => `
+        <circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="var(--v-blue)"
+                data-date="${escapeHtml(dates[i])}" data-value="${values[i]}" class="line-dot" style="cursor:pointer" />`).join('');
+      const gridY = h - pad;
+      const svg = `
+        <svg class="linechart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="areaFade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--v-blue)" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="var(--v-blue)" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <line x1="${pad}" y1="${gridY}" x2="${w - pad}" y2="${gridY}" stroke="var(--v-baseline)" stroke-width="1" />
+          <path d="${areaPath}" fill="url(#areaFade)" stroke="none" />
+          <path d="${path}" fill="none" stroke="var(--v-blue)" stroke-width="2.5" />
+          ${dots}
+        </svg>`;
+      return { svg, dates };
+    }
+
+    function attachTooltips(root) {
+      const tip = document.getElementById('tooltip');
+      const bind = (el, text) => {
+        el.addEventListener('mousemove', e => {
+          tip.textContent = text;
+          tip.style.left = (e.clientX + 14) + 'px';
+          tip.style.top = (e.clientY + 14) + 'px';
+          tip.classList.add('show');
+        });
+        el.addEventListener('mouseleave', () => tip.classList.remove('show'));
+      };
+      root.querySelectorAll('[title]').forEach(el => {
+        const text = el.getAttribute('title');
+        el.removeAttribute('title');
+        bind(el, text);
+      });
+      root.querySelectorAll('.line-dot').forEach(el => bind(el, `${el.dataset.date} · ${el.dataset.value}건`));
+      root.querySelectorAll('.donut-arc').forEach(el => bind(el, `${el.dataset.label} · ${el.dataset.value}건`));
+    }
+
+    // ── 렌더 ───────────────────────────────────────────────
+    function render(agg) {
+      const topCompetitor = sortedEntries(agg.competitorCounts)[0];
+      const topCategory = sortedEntries(agg.categoryCounts)[0];
+
+      const dates = Object.keys(agg.dateCounts).sort();
+      let deltaSub = '';
+      if (dates.length >= 2) {
+        const last = agg.dateCounts[dates[dates.length - 1]];
+        const prev = agg.dateCounts[dates[dates.length - 2]];
+        const diff = last - prev;
+        const cls = diff > 0 ? 'delta-up' : diff < 0 ? 'delta-down' : '';
+        deltaSub = `<div class="kpi-sub ${cls}">전일 대비 ${diff > 0 ? '+' : ''}${diff}건</div>`;
+      }
+
+      const kpi = `
+        <div class="kpi-row">
+          <div class="kpi-tile hero">
+            <div class="kpi-top"><span class="kpi-label">총 수집 항목</span><span class="kpi-arrow">↗</span></div>
+            <div class="kpi-value">${agg.totalItems}</div>
+            ${deltaSub || '<div class="kpi-sub">전체 브리핑 누적</div>'}
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-top"><span class="kpi-label">총 브리핑 수</span><span class="kpi-arrow">↗</span></div>
+            <div class="kpi-value">${agg.briefingCount}</div>
+            <div class="kpi-sub">배포된 브리핑</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-top"><span class="kpi-label">최다 언급 경쟁사</span><span class="kpi-arrow">↗</span></div>
+            <div class="kpi-value">${topCompetitor ? escapeHtml(topCompetitor[0]) : '—'}</div>
+            <div class="kpi-sub">${topCompetitor ? topCompetitor[1] + '건 언급' : ''}</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-top"><span class="kpi-label">최다 이슈 카테고리</span><span class="kpi-arrow">↗</span></div>
+            <div class="kpi-value">${topCategory ? escapeHtml(topCategory[0]) : '—'}</div>
+            <div class="kpi-sub">${topCategory ? topCategory[1] + '건' : ''}</div>
+          </div>
+        </div>`;
+
+      const categoryEntries = CATEGORIES.concat(['미분류'])
+        .filter(c => agg.categoryCounts[c])
+        .map(c => [c, agg.categoryCounts[c]]);
+
+      const middleRow = `
+        <div class="grid-2">
+          <div class="chart-card">
+            <p class="chart-title">경쟁사별 언급 건수</p>
+            <p class="chart-desc">정량 · 어느 경쟁사가 가장 자주 등장했는지</p>
+            ${pillBarChart(sortedEntries(agg.competitorCounts))}
+          </div>
+          <div class="chart-card">
+            <p class="chart-title">이슈 카테고리 분포</p>
+            <p class="chart-desc">정성 · 오늘 챙길 이슈들의 성격</p>
+            ${donutChart(categoryEntries, categoryColor)}
+          </div>
+        </div>`;
+
+      const { svg: lineSvg, dates: lineDates } = lineChart(agg.dateCounts);
+      const trendChart = `
+        <div class="chart-card">
+          <p class="chart-title">날짜별 수집 항목 추이</p>
+          <p class="chart-desc">정량 · 브리핑당 수집된 항목 수 변화</p>
+          ${lineSvg}
+          ${lineDates.length ? `<div class="linechart-dates">${lineDates.map(d => `<span>${escapeHtml(d)}</span>`).join('')}</div>` : ''}
+        </div>`;
+
+      const crossCategories = CATEGORIES.concat(['미분류']).filter(c => agg.categoryCounts[c]);
+      const crossChart = `
+        <div class="chart-card">
+          <p class="chart-title">경쟁사 × 이슈 카테고리</p>
+          <p class="chart-desc">정량+정성 · 경쟁사별로 어떤 이슈가 많은지</p>
+          ${legendHtml(crossCategories, categoryColor)}
+          ${stackedBarChart(agg.crossTab, crossCategories, categoryColor)}
+        </div>`;
+
+      document.getElementById('content').innerHTML = kpi + middleRow + trendChart + crossChart;
+      attachTooltips(document.getElementById('content'));
+    }
+
+    (async function init() {
+      const el = document.getElementById('content');
+      try {
+        const briefings = await loadAllBriefings();
+        if (!briefings.length) {
+          el.innerHTML = '<p class="empty-state">아직 배포된 브리핑이 없습니다.</p>';
+          return;
+        }
+        render(aggregate(briefings));
+      } catch (e) {
+        el.innerHTML = '<p class="empty-state">데이터를 불러오지 못했습니다.</p>';
+      }
+    })();
+  </script>
+</body>
+</html>

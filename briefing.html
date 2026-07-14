@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>브리핑 상세</title>
   <link rel="stylesheet" href="assets/style.css" />
+  <script src="assets/categories.js"></script>
 </head>
 <body>
   <main class="wrap">
     <a class="back-link" href="index.html">← 목록으로</a>
+    <a class="back-link" href="dashboard.html" style="margin-left: 16px;">대시보드 →</a>
     <div id="detail">
       <div class="state">불러오는 중…</div>
     </div>
@@ -28,10 +30,13 @@
     }
 
     function itemHtml(it) {
+      const date = it.date ? `<span class="card-date">${escapeHtml(it.date)}</span> · ` : '';
+      const cat = categoryBadgeHtml(it.category, escapeHtml);
       const note = it.note ? `<p class="note">${escapeHtml(it.note)}</p>` : '';
       return `
         <div class="item">
-          <a href="${escapeHtml(safeUrl(it.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.headline)}</a>
+          ${date}<a href="${escapeHtml(safeUrl(it.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.headline)}</a>
+          ${cat ? `<div style="margin-top:4px">${cat}</div>` : ''}
           ${note}
         </div>`;
     }
